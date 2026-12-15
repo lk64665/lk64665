@@ -1,65 +1,35 @@
 <div align="center">
 
-<img width="100%" alt="Lakshay Bansal — Developer" src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,100:2563eb&height=210&section=header&text=Lakshay%20Bansal&fontSize=46&fontColor=ffffff&fontAlignY=40&desc=Computer%20Science%20%7C%20Developer%20%7C%20Builder&descAlignY=62&descSize=17"/>
+<picture><source media="(prefers-color-scheme: dark)" srcset="profile/cards/header-dark.svg"><img alt="Lakshay Bansal — CSE undergraduate and cross-platform developer" width="100%" src="profile/cards/header-light.svg"></picture>
 
-<a href="https://github.com/lk64665"><img alt="Building across web, mobile and desktop" src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&size=20&pause=1200&color=58A6FF&center=true&vCenter=true&width=480&lines=Building+across+platforms;Learning+DSA+with+C%2B%2B;Turning+ideas+into+software"/></a>
+[GitHub](https://github.com/lk64665) · [LinkedIn](https://www.linkedin.com/in/lakshaybansal087) · [Email](mailto:contactlakshaybansal@gmail.com) · [LeetCode](https://leetcode.com/u/Lakshay_bansal087/)
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/lakshaybansal087) [![Email](https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white)](mailto:contactlakshaybansal@gmail.com)
+<picture><source media="(prefers-color-scheme: dark)" srcset="profile/cards/about-dark.svg"><img alt="About Lakshay: current interests and learning" width="100%" src="profile/cards/about-light.svg"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="profile/cards/stack-dark.svg"><img alt="Tools and technologies used or explored" width="100%" src="profile/cards/stack-light.svg"></picture>
 
 </div>
-
-## About me
-
-I'm a B.Tech Computer Science and Engineering undergraduate in India (expected graduation: 2028). I enjoy experimenting with cross-platform applications, automation, cloud tools and practical software projects.
-
-- Currently exploring browser experiences, device synchronization and developer tools.
-- Strengthening my foundations in C++ and data structures.
-- Interested in clean interfaces, useful software and AI-assisted development.
 
 ## Featured projects
 
-| Project | What it does |
-| :--- | :--- |
-| [Elsewhere](https://github.com/lk64665/elsewhere) | Experimental browser project for Windows and Android, exploring connected browsing experiences. |
-| [Cloud Printing](https://github.com/lk64665/cloud-printing) | QR-paired mobile-to-PC printing with document preview and a Windows receiver. [Web app](https://cloud-printing-nine.vercel.app/) |
-| [AURA Wallpapers](https://github.com/lk64665/aura-releases) | Windows music visualizer with synchronized lyrics and animated themes. [Downloads](https://github.com/lk64665/aura-releases/releases/latest) |
-| [ZipTap](https://github.com/lk64665/ziptap) | React Native / Expo scan-and-pay shopping prototype; payments and authentication are prototype flows. |
-| [Shorts Studio](https://github.com/lk64665/shorts-studio) | Experimental short-form video workflow automation. |
-| [Aura Platform](https://github.com/lk64665/aura) | Exploration of AI assistance and financial software services. |
-
-## Tools & technologies
-
-Technologies I've used or explored in projects:
-
-![C++](https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-323330?style=for-the-badge&logo=javascript&logoColor=F7DF1E) ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white) ![Python](https://img.shields.io/badge/Python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54) ![C#](https://img.shields.io/badge/C%23-512BD4?style=for-the-badge&logo=dotnet&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB) ![React Native](https://img.shields.io/badge/React%20Native-20232A?style=for-the-badge&logo=react&logoColor=61DAFB) ![Expo](https://img.shields.io/badge/Expo-000020?style=for-the-badge&logo=expo&logoColor=white) ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-039BE5?style=for-the-badge&logo=firebase&logoColor=FFCA28) ![WPF](https://img.shields.io/badge/WPF-512BD4?style=for-the-badge&logo=dotnet&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-0DB7ED?style=for-the-badge&logo=docker&logoColor=white) ![Git](https://img.shields.io/badge/Git-F05033?style=for-the-badge&logo=git&logoColor=white) ![Postman](https://img.shields.io/badge/Postman-FF6C37?style=for-the-badge&logo=postman&logoColor=white) ![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
-
-## Problem solving
-
-I practice data structures and algorithms in C++. My solution repository is private.
-
-[![LeetCode](https://img.shields.io/badge/LeetCode-Lakshay__bansal087-FFA116?style=for-the-badge&logo=leetcode&logoColor=white)](https://leetcode.com/u/Lakshay_bansal087/)
-
-[![Lakshay's LeetCode statistics](https://leetcard.jacoblin.cool/Lakshay_bansal087?theme=dark&font=Inter)](https://leetcode.com/u/Lakshay_bansal087/)
-
-## GitHub activity
-
 <div align="center">
 
-<img alt="GitHub statistics" height="165" src="https://github-readme-stats.shion.dev/api?username=lk64665&theme=github_dark&hide_border=true&include_all_commits=true&count_private=false"/>
-<img alt="GitHub streak" height="165" src="https://streak-stats.demolab.com?user=lk64665&theme=github-dark-blue&hide_border=true"/>
+<a href="https://github.com/lk64665/elsewhere"><picture><source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-0-dark.svg"><img alt="Elsewhere: Experimental Windows and Android browser" width="49%" src="profile/cards/project-0-light.svg"></picture></a> <a href="https://github.com/lk64665/cloud-printing"><picture><source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-1-dark.svg"><img alt="Cloud Printing: QR-paired mobile-to-PC printing" width="49%" src="profile/cards/project-1-light.svg"></picture></a>
 
-[View my contribution history](https://github.com/lk64665#year-list-container)
+<a href="https://github.com/lk64665/aura-releases"><picture><source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-2-dark.svg"><img alt="AURA Wallpapers: Music visualizer and animated themes" width="49%" src="profile/cards/project-2-light.svg"></picture></a> <a href="https://github.com/lk64665/ziptap"><picture><source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-3-dark.svg"><img alt="ZipTap: Scan-and-pay shopping prototype" width="49%" src="profile/cards/project-3-light.svg"></picture></a>
+
+<a href="https://github.com/lk64665/shorts-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-4-dark.svg"><img alt="Shorts Studio: Short-form video workflow experiments" width="49%" src="profile/cards/project-4-light.svg"></picture></a> <a href="https://github.com/lk64665/aura"><picture><source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-5-dark.svg"><img alt="Aura Platform: AI assistance and financial software experiments" width="49%" src="profile/cards/project-5-light.svg"></picture></a>
+
+
 
 </div>
 
----
+## Activity & problem solving
+
+I practice data structures and algorithms in C++. Explore my actual activity on [GitHub](https://github.com/lk64665#year-list-container) and [LeetCode](https://leetcode.com/u/Lakshay_bansal087/).
 
 <div align="center">
 
-*Dum spiro, spero.*
-
-Learning, building and improving — one project at a time.
-
-<img width="100%" alt="" src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,100:2563eb&height=90&section=footer"/>
+<picture><source media="(prefers-color-scheme: dark)" srcset="profile/cards/footer-dark.svg"><img alt="Dum spiro, spero — learning, building and improving" width="100%" src="profile/cards/footer-light.svg"></picture>
 
 </div>
