@@ -30,6 +30,8 @@ I'm a B.Tech Computer Science and Engineering undergraduate in India (expected g
 | [Shorts Studio](https://github.com/lk64665/shorts-studio) | Experimental short-form video workflow using a private queue, duplicate detection and scheduled YouTube jobs. |
 | [Aura Platform](https://github.com/lk64665/aura) | Experimental microservices for AI assistance, credit scoring and GST reconciliation; separate from AURA Wallpapers. |
 
+[Project guide: where to start, downloads and limitations](docs/projects.md)
+
 ## Tools & technologies
 
 Technologies I've used or explored in projects:
