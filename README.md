@@ -2,9 +2,12 @@
 
 <img width="100%" alt="Lakshay Bansal — Developer" src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,100:2563eb&height=210&section=header&text=Lakshay%20Bansal&fontSize=46&fontColor=ffffff&fontAlignY=40&desc=Computer%20Science%20%7C%20Developer%20%7C%20Builder&descAlignY=62&descSize=17"/>
 
-<a href="https://github.com/lk64665"><img alt="Building across web, mobile and desktop" src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&size=20&pause=1200&color=58A6FF&center=true&vCenter=true&width=480&lines=Building+across+platforms;Learning+DSA+with+C%2B%2B;Turning+ideas+into+software"/></a>
+<a href="https://github.com/lk64665"><img alt="Building across platforms, learning DSA with C++, and turning ideas into software" src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&size=20&pause=1200&color=58A6FF&center=true&vCenter=true&width=480&lines=Building+across+platforms;Learning+DSA+with+C%2B%2B;Turning+ideas+into+software"/></a>
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/lakshaybansal087) [![Email](https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white)](mailto:contactlakshaybansal@gmail.com)
+[![Connect with Lakshay on LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/lakshaybansal087) [![Email Lakshay](https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white)](mailto:contactlakshaybansal@gmail.com)
+
+
+[LinkedIn profile](https://www.linkedin.com/in/lakshaybansal087) · [Email contact](mailto:contactlakshaybansal@gmail.com)
 
 </div>
 
