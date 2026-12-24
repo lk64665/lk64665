@@ -48,10 +48,12 @@ I practice data structures and algorithms in C++. My solution repository is priv
 
 <div align="center">
 
-<img alt="GitHub statistics" height="165" src="https://github-readme-stats.shion.dev/api?username=lk64665&theme=github_dark&hide_border=true&include_all_commits=true&count_private=false"/>
-<img alt="GitHub streak" height="165" src="https://streak-stats.demolab.com?user=lk64665&theme=github-dark-blue&hide_border=true"/>
+<a href="https://github.com/lk64665?tab=repositories"><img alt="GitHub statistics (public data)" height="165" src="https://github-readme-stats.shion.dev/api?username=lk64665&theme=github_dark&hide_border=true&include_all_commits=true&count_private=false"/></a>
+<a href="https://github.com/lk64665#year-list-container"><img alt="GitHub contribution streak" height="165" src="https://streak-stats.demolab.com?user=lk64665&theme=github-dark-blue&hide_border=true"/></a>
 
-[View my contribution history](https://github.com/lk64665#year-list-container)
+[View my contribution history](https://github.com/lk64665#year-list-container) · [Browse repositories](https://github.com/lk64665?tab=repositories)
+
+<sub>Third-party statistics may be cached or omit private activity; the GitHub contribution calendar is the direct reference.</sub>
 
 </div>
 
