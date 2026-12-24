@@ -23,12 +23,12 @@ I'm a B.Tech Computer Science and Engineering undergraduate in India (expected g
 
 | Project | What it does |
 | :--- | :--- |
-| [Elsewhere](https://github.com/lk64665/elsewhere) | Experimental browser project for Windows and Android, exploring connected browsing experiences. |
-| [Cloud Printing](https://github.com/lk64665/cloud-printing) | QR-paired mobile-to-PC printing with document preview and a Windows receiver. [Web app](https://cloud-printing-nine.vercel.app/) |
-| [AURA Wallpapers](https://github.com/lk64665/aura-releases) | Windows music visualizer with synchronized lyrics and animated themes. [Downloads](https://github.com/lk64665/aura-releases/releases/latest) |
-| [ZipTap](https://github.com/lk64665/ziptap) | React Native / Expo scan-and-pay shopping prototype; payments and authentication are prototype flows. |
-| [Shorts Studio](https://github.com/lk64665/shorts-studio) | Experimental short-form video workflow automation. |
-| [Aura Platform](https://github.com/lk64665/aura) | Exploration of AI assistance and financial software services. |
+| [Elsewhere](https://github.com/lk64665/elsewhere) | Experimental local-first Windows browser workspace with an Android companion. |
+| [Cloud Printing](https://github.com/lk64665/cloud-printing) | QR-paired PDF and image submission with print preview, browser download, and optional Windows receiver. [Web app](https://cloud-printing-nine.vercel.app/) |
+| [AURA Wallpapers](https://github.com/lk64665/aura-releases) | Windows music visualizer with synchronized lyrics when available; this repository distributes installers and updates. [Downloads](https://github.com/lk64665/aura-releases/releases/latest) |
+| [ZipTap](https://github.com/lk64665/ziptap) | React Native / Expo scan-and-pay shopping prototype (VeloCart branding); payments and authentication are prototype flows. |
+| [Shorts Studio](https://github.com/lk64665/shorts-studio) | Experimental short-form video workflow using a private queue, duplicate detection and scheduled YouTube jobs. |
+| [Aura Platform](https://github.com/lk64665/aura) | Experimental microservices for AI assistance, credit scoring and GST reconciliation; separate from AURA Wallpapers. |
 
 ## Tools & technologies
 
