@@ -70,7 +70,8 @@ def compute(days, today):
         cur += 1
         d -= dt.timedelta(days=1)
     current = (cur, d + dt.timedelta(days=1) if cur else None, cur_end if cur else None)
-    first = min(days) if days else None
+    active = [d for d, c in days.items() if c > 0]
+    first = min(active) if active else None
     return {"total": total, "first": first, "current": current, "longest": longest}
 
 
