@@ -51,7 +51,7 @@ I practice data structures and algorithms in C++. My solution repository is priv
 <div align="center">
 
 <a href="https://github.com/lk64665?tab=repositories"><img alt="GitHub statistics (public data)" height="165" src="https://github-readme-stats.shion.dev/api?username=lk64665&theme=github_dark&hide_border=true&include_all_commits=true&count_private=false"/></a>
-<a href="https://github.com/lk64665#year-list-container"><img alt="GitHub contribution streak" height="165" src="https://streak-stats.demolab.com?user=lk64665&theme=github-dark-blue&hide_border=true"/></a>
+<a href="https://github.com/lk64665#year-list-container"><img alt="GitHub contribution streak" height="165" src="assets/streak.svg"/></a>
 
 [View my contribution history](https://github.com/lk64665#year-list-container) · [Browse repositories](https://github.com/lk64665?tab=repositories)
 
