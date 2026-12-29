@@ -1,19 +1,19 @@
-"""Generate the profile README's SVG assets (light and dark).
+"""Draw the profile README's hand-sketched SVGs (light = ballpoint, dark = chalk).
 
-    python scripts/build_profile.py            # needs GITHUB_TOKEN for activity data
-    python scripts/build_profile.py --sample   # offline preview with made-up activity
+    python scripts/build_profile.py            # needs GITHUB_TOKEN for the numbers
+    python scripts/build_profile.py --sample   # offline; writes numbers-*.svg to /tmp
 
-Static pieces (header, project cards, toolbox, footer) are deterministic, so
-re-running only changes files when the content or the activity data changes.
-Requires: fonttools, brotli.
+Every line is drawn three times with slightly different wobble and the three
+versions are cycled, like hand-drawn animation. Drawing is seeded, so files
+only change when the content or the numbers change. Requires: fonttools, brotli.
 """
 import base64
 import datetime as dt
 import json
+import math
 import os
 import random
 import sys
-import textwrap
 import urllib.request
 from functools import lru_cache
 from html import escape
@@ -23,77 +23,38 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets"
-FONTS = ASSETS / "fonts"
+FONT = ASSETS / "fonts" / "hand.woff2"
 USER = os.environ.get("PROFILE_USER", "lk64665")
 LEETCODE_USER = os.environ.get("LEETCODE_USER", "Lakshay_bansal087")
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
-
-# ---------------------------------------------------------------- content
-
-TICKER = [
-    "exploring browser experiences and device sync",
-    "strengthening C++ and data structures",
-    "shipping small, useful tools",
-]
-
-PROJECTS = [
-    ("elsewhere", "Elsewhere", "Windows · Android",
-     "Experimental local-first browser workspace for Windows, with an Android companion app."),
-    ("cloud-printing", "Cloud Printing", "Web · Windows",
-     "Pair your phone by QR, send a PDF or image, preview it, then download or print via an optional Windows receiver."),
-    ("aura-releases", "AURA Wallpapers", "Windows",
-     "Music visualizer for the desktop with synchronized lyrics when available. Installers and updates ship here."),
-    ("ziptap", "ZipTap", "React Native · Expo",
-     "Scan-and-pay shopping prototype (VeloCart branding). Payments and sign-in are prototype flows only."),
-    ("shorts-studio", "Shorts Studio", "Automation",
-     "Experimental short-form video pipeline: private queue, duplicate detection and scheduled YouTube jobs."),
-    ("aura", "Aura Platform", "Backend",
-     "Experimental services for AI assistance, credit scoring and GST reconciliation. Separate from AURA Wallpapers."),
-]
-
-TOOLBOX = [
-    ("Languages", ["C++", "Python", "TypeScript", "JavaScript", "C#", "HTML & CSS"]),
-    ("Frameworks", ["React", "React Native", "Expo", "WPF"]),
-    ("Platforms & tools", ["Firebase", "Docker", "Vercel", "Git", "Postman"]),
-]
-
-# ---------------------------------------------------------------- theme
+W = 840
 
 THEMES = {
-    "dark": dict(ink="#e6edf3", muted="#8b949e", faint="#30363d", panel="#161b22",
-                 accent="#d9a066", empty="#21262d"),
-    "light": dict(ink="#1f2328", muted="#656d76", faint="#d0d7de", panel="#f6f8fa",
-                  accent="#b05f2a", empty="#ebeef1"),
+    "light": dict(ink="#2340a8", soft="#5a6fbd", mark="#ffd84d", red="#d8412f",
+                  tint="#e9edfb", sheet="#fdfdfa", rule="#d5dff2"),
+    "dark": dict(ink="#eef0ea", soft="#a9b5ae", mark="#c79a2b", red="#f08c7d",
+                 tint="#25332e", sheet="#1b2924", rule="#24362f"),
 }
 
-FONT_FILES = {
-    "serif": ("Instrument Serif", "normal", "serif.woff2"),
-    "serif-italic": ("Instrument Serif", "italic", "serif-italic.woff2"),
-    "sans": ("Inter", "normal", "sans.woff2"),
-    "sans-medium": ("Inter Medium", "normal", "sans-medium.woff2"),
-    "mono": ("IBM Plex Mono", "normal", "mono.woff2"),
-}
-
-W = 840  # matches GitHub's README column
+# ---------------------------------------------------------------- text
 
 
 @lru_cache(None)
-def _font(key):
-    return TTFont(FONTS / FONT_FILES[key][2])
+def _font():
+    return TTFont(FONT)
 
 
-def text_width(text, key, size):
-    f = _font(key)
+def text_width(text, size):
+    f = _font()
     cmap, hmtx = f.getBestCmap(), f["hmtx"]
-    upm = f["head"].unitsPerEm
-    return sum(hmtx[cmap.get(ord(c), cmap[32])][0] for c in text) * size / upm
+    return sum(hmtx[cmap.get(ord(c), cmap[32])][0] for c in text) * size / f["head"].unitsPerEm
 
 
-def wrap(text, key, size, width):
+def wrap(text, size, width):
     lines, cur = [], ""
     for word in text.split():
         trial = f"{cur} {word}".strip()
-        if cur and text_width(trial, key, size) > width:
+        if cur and text_width(trial, size) > width:
             lines.append(cur)
             cur = word
         else:
@@ -101,118 +62,338 @@ def wrap(text, key, size, width):
     return lines + [cur] if cur else lines
 
 
-def font_css(keys):
+def text(x, y, size, s, color, extra=""):
+    return f'<text x="{x:.0f}" y="{y:.0f}" font-size="{size}" fill="{color}" {extra}>{escape(s)}</text>'
+
+# ---------------------------------------------------------------- pen
+
+
+class Layer:
+    """A set of strokes that move together; `move` is a CSS animation value."""
+
+    def __init__(self, t, seed, move="", origin="", rest=""):
+        self.t, self.rng, self.move, self.origin = t, random.Random(seed), move, origin
+        self.rest = rest  # transform used when animation is off
+        self.frames = [[], [], []]
+
+    def _j(self, amp):
+        return self.rng.uniform(-amp, amp)
+
+    def _emit(self, make, stroke, width, fill):
+        """make(jitter) -> path data; jitter(i) gives a stable + per-frame offset."""
+        base = {}
+
+        def jitter_for():
+            def jit(i, amp=1.6):
+                if i not in base:
+                    base[i] = (self._j(amp), self._j(amp))
+                k = min(.55, amp / 2)
+                return base[i][0] + self._j(k), base[i][1] + self._j(k)
+            return jit
+        for fr in self.frames:
+            d = make(jitter_for())
+            if fill:  # marker fill, printed slightly off the outline
+                fr.append(f'<path d="{d}" fill="{fill}" transform="translate(4 4)"/>')
+            if stroke:
+                fr.append(f'<path d="{d}" stroke="{stroke}" stroke-width="{width}"/>')
+
+    def poly(self, pts, close=False, fill=None, stroke="ink", width=3.2):
+        col = self.t.get(stroke, stroke) if stroke else None
+        seq = pts + [pts[0]] if close else pts
+
+        def make(jit):
+            P = []
+            for i, (x, y) in enumerate(seq):
+                k = 0 if close and i == len(seq) - 1 else i
+                dx, dy = jit(("p", k), 1.3)
+                P.append((x + dx, y + dy))
+            d = f"M{P[0][0]:.1f} {P[0][1]:.1f}"
+            for i in range(1, len(P)):
+                (x0, y0), (x1, y1) = P[i - 1], P[i]
+                bow = min(3.0, math.hypot(x1 - x0, y1 - y0) / 45)
+                a, b = jit(("a", i), bow), jit(("b", i), bow)
+                d += (f"C{x0 + (x1 - x0) / 3 + a[0]:.1f} {y0 + (y1 - y0) / 3 + a[1]:.1f} "
+                      f"{x0 + (x1 - x0) * 2 / 3 + b[0]:.1f} {y0 + (y1 - y0) * 2 / 3 + b[1]:.1f} "
+                      f"{x1:.1f} {y1:.1f}")
+            return d
+        self._emit(make, col, width, self.t.get(fill, fill) if fill else None)
+        return self
+
+    def line(self, x0, y0, x1, y1, **k):
+        return self.poly([(x0, y0), (x1, y1)], **k)
+
+    def rect(self, x, y, w, h, **k):
+        return self.poly([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], close=True, **k)
+
+    def curve(self, pts, fill=None, stroke="ink", width=3.2, amp=1.1):
+        """Smooth line through points (Catmull-Rom)."""
+        col = self.t.get(stroke, stroke) if stroke else None
+
+        def make(jit):
+            P = [(x + jit(i, amp)[0], y + jit(i, amp)[1]) for i, (x, y) in enumerate(pts)]
+            d = f"M{P[0][0]:.1f} {P[0][1]:.1f}"
+            for i in range(len(P) - 1):
+                p0, p1, p2, p3 = P[max(i - 1, 0)], P[i], P[i + 1], P[min(i + 2, len(P) - 1)]
+                d += (f"C{p1[0] + (p2[0] - p0[0]) / 6:.1f} {p1[1] + (p2[1] - p0[1]) / 6:.1f} "
+                      f"{p2[0] - (p3[0] - p1[0]) / 6:.1f} {p2[1] - (p3[1] - p1[1]) / 6:.1f} "
+                      f"{p2[0]:.1f} {p2[1]:.1f}")
+            return d
+        self._emit(make, col, width, self.t.get(fill, fill) if fill else None)
+        return self
+
+    def oval(self, cx, cy, rx, ry, over=.35, **k):
+        """Ellipse drawn like a person does: the ends overshoot a little."""
+        n = 10
+        pts = [(cx + rx * (1 + .03 * i / n) * math.cos(-1.9 + i * 2 * math.pi / n),
+                cy + ry * (1 + .03 * i / n) * math.sin(-1.9 + i * 2 * math.pi / n))
+               for i in range(n + 1)]
+        if over:
+            a = -1.9 + over
+            pts.append((cx + rx * 1.05 * math.cos(a), cy + ry * 1.05 * math.sin(a)))
+        return self.curve(pts, amp=min(1.1, min(rx, ry) / 9), **k)
+
+    def out(self):
+        style = f"animation:{self.move};" if self.move else ""
+        style += f"transform-origin:{self.origin};" if self.origin else ""
+        style += f"transform:{self.rest};" if self.rest else ""
+        inner = "".join(f'<g class="f f{i}">{"".join(fr)}</g>' for i, fr in enumerate(self.frames))
+        return f'<g style="{style}">{inner}</g>' if style else f"<g>{inner}</g>"
+
+
+CSS = """
+text{font-family:Mansalva,'Segoe Print','Bradley Hand',cursive}
+path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.f1,.f2{opacity:0}
+.f{animation:boil .84s step-end infinite}.f1{animation-delay:-.56s}.f2{animation-delay:-.28s}
+@keyframes boil{0%{opacity:1}33.33%{opacity:0}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+"""
+
+
+def svg(w, h, label, body, css=""):
+    data = base64.b64encode(FONT.read_bytes()).decode()
+    face = f"@font-face{{font-family:Mansalva;src:url(data:font/woff2;base64,{data}) format('woff2')}}"
+    # fills are set as attributes, so the default must not override them
+    rules = (CSS + css).replace("path{fill:none;", "path:not([fill]){fill:none}path{")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+            f'role="img" aria-label="{escape(label)}"><title>{escape(label)}</title>'
+            f"<style>{face}{rules}</style>{body}</svg>\n")
+
+# ---------------------------------------------------------------- shared props
+
+
+def phone(L, x, y, w=58, h=104, fill="tint"):
+    L.rect(x, y, w, h, fill=fill).line(x + w * .38, y + 9, x + w * .62, y + 9, width=2.4)
+
+
+def paper_plane(L, x, y):
+    L.poly([(x, y), (x + 50, y - 20), (x + 24, y + 18)], close=True, fill="mark")
+    L.line(x + 50, y - 20, x + 15, y + 6, width=2.4)
+
+
+def printer(L, x, y):
+    L.rect(x, y, 150, 62, fill="tint")
+    L.poly([(x + 28, y), (x + 34, y - 34), (x + 116, y - 34), (x + 122, y)])
+    L.line(x + 24, y + 40, x + 126, y + 40)
+    L.oval(x + 132, y + 16, 4, 4, over=0, stroke="red")
+
+
+def bars(t, seed, x, base, n, pitch, heights, colors=("ink",)):
     out = []
-    for k in keys:
-        family, style, file = FONT_FILES[k]
-        data = base64.b64encode((FONTS / file).read_bytes()).decode()
-        out.append(f"@font-face{{font-family:'{family}';font-style:{style};"
-                   f"src:url(data:font/woff2;base64,{data}) format('woff2')}}")
+    for i in range(n):
+        h = heights[i % len(heights)]
+        L = Layer(t, seed + i, f"bar{i % 4} {1.1 + (i % 3) * .25:.2f}s ease-in-out infinite alternate",
+                  f"{x + i * pitch}px {base}px")
+        L.line(x + i * pitch, base, x + i * pitch, base - h, stroke=colors[i % len(colors)], width=7)
+        out.append(L.out())
     return "".join(out)
 
 
-BASE_CSS = """
-text{font-kerning:normal}
-.serif{font-family:'Instrument Serif',Georgia,serif}
-.italic{font-family:'Instrument Serif',Georgia,serif;font-style:italic}
-.sans{font-family:Inter,-apple-system,'Segoe UI',sans-serif}
-.med{font-family:'Inter Medium',Inter,-apple-system,'Segoe UI',sans-serif}
-.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.06em}
-.a{transform-box:fill-box;animation-fill-mode:both;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}}
-@keyframes fade{from{opacity:0}}
-@keyframes draw{from{transform:scaleX(0)}}
-@keyframes pop{from{opacity:0;transform:scale(.4)}}
-@media (prefers-reduced-motion:reduce){.a,.a *{animation:none!important}.rm-hide{opacity:0}}
+BARS_CSS = "".join(f"@keyframes bar{i}{{from{{transform:scaleY({a})}}to{{transform:scaleY({b})}}}}"
+                   for i, (a, b) in enumerate([(.35, 1), (1, .45), (.55, 1.1), (.9, .3)]))
+
+# ---------------------------------------------------------------- opening scene
+
+
+def hero(t):
+    H = 640
+    rules = "".join(f'<line x1="0" x2="{W}" y1="{y}" y2="{y}" stroke="{t["rule"]}" stroke-width="1.5"/>'
+                    for y in range(60, H, 44))
+    sheet = (f'<clipPath id="c"><rect width="{W}" height="{H}" rx="14"/></clipPath><g clip-path="url(#c)">'
+             f'<rect width="{W}" height="{H}" fill="{t["sheet"]}"/>{rules}'
+             f'<line x1="58" x2="58" y1="0" y2="{H}" stroke="{t["red"]}" stroke-opacity=".45" stroke-width="2"/>')
+    hi = "hi, I’m "
+    x0, size = 88, 88
+    nx = x0 + text_width(hi, size)
+    nw = text_width("Lakshay", size)
+    swipe = (f'<path d="M{nx - 6:.0f} 116C{nx + nw * .3:.0f} 108 {nx + nw * .7:.0f} 122 {nx + nw + 10:.0f} 112" '
+             f'stroke="{t["mark"]}" stroke-width="30" stroke-dasharray="700" '
+             f'style="animation:swipe 1s .5s both ease-out"/>')
+    words = (text(x0, 128, size, hi + "Lakshay", t["ink"])
+             + text(x0, 186, 33, "CSE student in India, graduating in 2028.", t["ink"])
+             + text(x0, 230, 33, "I like making devices talk to each other.", t["ink"]))
+    S = Layer(t, 11)
+    S.curve([(30, 566), (220, 562), (430, 568), (620, 563), (812, 566)])            # desk
+    S.rect(330, 336, 236, 158, fill="tint")                                         # monitor
+    S.poly([(425, 494), (418, 560)]).poly([(471, 494), (478, 560)]).line(392, 562, 506, 562)
+    phone(S, 128, 454)
+    for i, (a, b) in enumerate([(142, 478), (162, 478), (142, 500)]):               # QR corners
+        S.rect(a, b, 12, 12, width=2.6)
+    S.line(164, 502, 172, 510, width=2.6).line(142, 530, 172, 530, width=2.6)
+    printer(S, 640, 500)
+    S.poly([(236, 520), (240, 562), (282, 562), (286, 520)], close=True, fill="mark")  # mug
+    S.curve([(286, 528), (304, 530), (302, 550), (284, 552)])
+    steam = Layer(t, 12, "steam 3.2s ease-in-out infinite")
+    steam.curve([(252, 506), (246, 494), (256, 484), (250, 470)], stroke="soft", width=2.6)
+    steam.curve([(270, 506), (276, 494), (266, 482), (272, 468)], stroke="soft", width=2.6)
+    sheet_out = Layer(t, 13, "feed 7s ease-in-out infinite")
+    sheet_out.rect(678, 540, 74, 44, fill="sheet", width=2.8)
+    sheet_out.line(690, 556, 738, 556, width=2.2).line(690, 568, 724, 568, width=2.2)
+    plane = Layer(t, 14, "fly 7s linear infinite", "0 0", "translate(330px,296px)")
+    paper_plane(plane, 0, 0)
+    notes = Layer(t, 15)
+    notes.curve([(604, 330), (590, 322), (578, 336), (572, 350)], stroke="red", width=2.6)
+    notes.poly([(583, 344), (571, 352), (570, 338)], stroke="red", width=2.6)
+    body = (sheet + swipe + words + S.out() + steam.out()
+            + bars(t, 40, 358, 474, 10, 20, [62, 96, 74, 112, 58, 88], ("ink", "ink", "red"))
+            + sheet_out.out() + plane.out() + notes.out()
+            + text(610, 326, 27, "I built this", t["red"])
+            + text(610, 356, 27, "...and that printer", t["red"])
+            + text(610, 386, 27, "thing down there", t["red"]) + "</g>")
+    css = BARS_CSS + """
+@keyframes swipe{from{stroke-dashoffset:700}to{stroke-dashoffset:0}}
+@keyframes steam{0%{transform:translateY(8px);opacity:0}40%{opacity:1}100%{transform:translateY(-14px);opacity:0}}
+@keyframes fly{0%{transform:translate(150px,446px) scale(.3);opacity:0}6%{opacity:1}
+18%{transform:translate(200px,372px) rotate(-14deg)}34%{transform:translate(330px,296px) rotate(-4deg)}
+50%{transform:translate(480px,290px) rotate(14deg)}64%{transform:translate(600px,398px) rotate(34deg)}
+72%{transform:translate(690px,470px) rotate(48deg) scale(.4);opacity:1}75%,100%{transform:translate(700px,476px) scale(.2);opacity:0}}
+@keyframes feed{0%,74%{transform:translateY(-34px);opacity:0}76%{opacity:1}92%{transform:none;opacity:1}100%{transform:none;opacity:0}}
 """
+    return svg(W, H, "Hi, I’m Lakshay. CSE student in India, graduating in 2028. I like making devices talk "
+               "to each other. A sketch of a desk: a phone sends a paper plane over a music visualizer to a printer.",
+               body, css)
+
+# ---------------------------------------------------------------- project doodles (300 x 210 box)
 
 
-def svg(width, height, label, fonts, css, body):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-            f'viewBox="0 0 {width} {height}" role="img" aria-label="{escape(label)}">'
-            f"<title>{escape(label)}</title>"
-            f"<style>{font_css(fonts)}{BASE_CSS}{css}</style>{body}</svg>\n")
+def d_elsewhere(t):
+    S = Layer(t, 101)
+    S.rect(12, 34, 172, 116, fill="tint").line(12, 58, 184, 58)
+    for x in (24, 36, 48):
+        S.oval(x, 46, 3, 3, over=0, width=2.4)
+    S.poly([(2, 166), (12, 150), (184, 150), (196, 166)], close=True)
+    S.line(30, 80, 100, 80, width=2.6).line(30, 98, 120, 98, width=2.6)
+    phone(S, 226, 62, 60, 106)
+    tab = Layer(t, 102, "hop 5s ease-in-out infinite", rest="translate(126px,106px)")
+    tab.rect(0, 0, 38, 28, fill="mark").line(8, 11, 28, 11, width=2.4)
+    return S.out() + tab.out(), """@keyframes hop{0%,16%{transform:translate(126px,106px)}
+32%{transform:translate(182px,16px) rotate(8deg)}48%,66%{transform:translate(237px,100px)}
+82%{transform:translate(182px,16px) rotate(-8deg)}98%,100%{transform:translate(126px,106px)}}"""
 
 
-def anim(name, dur, delay=0.0):
-    return f'style="animation:{name} {dur}s {delay:.2f}s both cubic-bezier(.2,.7,.2,1)"'
-
-# ---------------------------------------------------------------- pieces
-
-
-def header(t):
-    first, last = "Lakshay", "Bansal"
-    size = 84
-    gap = text_width(" ", "serif", size)
-    x2 = 0 + text_width(first, "serif", size) + gap
-    ticker = []
-    for i, phrase in enumerate(TICKER):
-        cls = "a" if i == 0 else "a rm-hide"
-        ticker.append(
-            f'<text class="{cls} mono tk" x="22" y="244" font-size="13" fill="{t["muted"]}" '
-            f'style="animation:cycle 12s {1.8 + 4 * i:.1f}s infinite both">{escape(phrase)}</text>')
-    css = """
-@keyframes cycle{0%{opacity:0;transform:translateY(6px)}5%,28%{opacity:1;transform:none}
-33%,100%{opacity:0;transform:translateY(-6px)}}
-@keyframes pulse{50%{opacity:.25}}
-"""
-    body = f"""
-<text class="a mono" x="0" y="34" font-size="12" fill="{t['muted']}" {anim('fade', .8)}>B.TECH COMPUTER SCIENCE · INDIA · CLASS OF 2028</text>
-<text class="a serif" x="-3" y="132" font-size="{size}" fill="{t['ink']}" {anim('rise', 1.0, .15)}>{first}</text>
-<text class="a italic" x="{x2 - 3:.1f}" y="132" font-size="{size}" fill="{t['accent']}" {anim('rise', 1.0, .35)}>{last}</text>
-<rect class="a" x="0" y="162" width="{W}" height="1" fill="{t['faint']}" style="transform-origin:left;animation:draw 1.4s .6s both cubic-bezier(.6,0,.2,1)"/>
-<text class="a sans" x="0" y="204" font-size="21" fill="{t['ink']}" {anim('rise', .9, 1.0)}>I build practical software across desktop, mobile and the web.</text>
-<circle class="a" cx="5" cy="239.5" r="3.5" fill="{t['accent']}" style="animation:fade .6s 1.5s both, pulse 2.4s 2.1s infinite ease-in-out"/>
-{''.join(ticker)}"""
-    return svg(W, 262, "Lakshay Bansal — B.Tech Computer Science, India, class of 2028. "
-               "I build practical software across desktop, mobile and the web.",
-               ["serif", "serif-italic", "sans", "mono"], css, body)
+def d_cloud_printing(t):
+    S = Layer(t, 111)
+    phone(S, 8, 74, 60, 106)
+    for a, b in ((22, 98), (42, 98), (22, 118)):
+        S.rect(a, b, 12, 12, width=2.6)
+    S.line(43, 120, 52, 128, width=2.6)
+    printer(S, 138, 104)
+    p = Layer(t, 112, "send 4.5s linear infinite", rest="translate(92px,34px)")
+    paper_plane(p, 0, 0)
+    o = Layer(t, 113, "feed 4.5s ease-in-out infinite")
+    o.rect(176, 146, 74, 48, fill="tint", width=2.8)
+    o.line(188, 162, 236, 162, width=2.2).line(188, 176, 222, 176, width=2.2)
+    return S.out() + o.out() + p.out(), """@keyframes send{0%{transform:translate(40px,80px) scale(.3);opacity:0}
+8%{opacity:1}30%{transform:translate(92px,34px) rotate(-6deg)}52%{transform:translate(162px,36px) rotate(22deg)}
+64%{transform:translate(206px,68px) rotate(50deg) scale(.4);opacity:1}68%,100%{transform:translate(208px,72px) scale(.2);opacity:0}}
+@keyframes feed{0%,66%{transform:translateY(-34px);opacity:0}70%{opacity:1}90%{transform:none;opacity:1}100%{opacity:0}}"""
 
 
-def card(t, index, name, tag, desc):
-    cw, ch = 410, 200
-    lines = wrap(desc, "sans", 15, cw - 56)[:3]
-    desc_svg = "".join(
-        f'<text class="sans" x="28" y="{112 + i * 22}" font-size="15" fill="{t["muted"]}">{escape(l)}</text>'
-        for i, l in enumerate(lines))
-    tag_w = text_width(tag.upper(), "mono", 11) + 11 * 0.06 * len(tag)
-    body = f"""
-<g class="a" {anim('rise', .8, .1)}>
-<rect x=".5" y=".5" width="{cw - 1}" height="{ch - 1}" rx="10" fill="{t['panel']}" stroke="{t['faint']}"/>
-<text class="mono" x="28" y="40" font-size="11" fill="{t['accent']}">{index:02d}</text>
-<text class="mono" x="{cw - 28 - tag_w:.1f}" y="40" font-size="11" fill="{t['muted']}">{escape(tag.upper())}</text>
-<text class="serif" x="27" y="82" font-size="34" fill="{t['ink']}">{escape(name)}</text>
-{desc_svg}
-<text class="mono" x="{cw - 28}" y="{ch - 24}" font-size="13" fill="{t['muted']}" text-anchor="end">↗</text>
-</g>"""
-    return svg(cw, ch, f"{name} ({tag}): {desc}", ["serif", "sans", "mono"], "", body)
+def d_aura_releases(t):
+    S = Layer(t, 121)
+    S.rect(20, 26, 240, 138, fill="tint")
+    S.line(120, 164, 114, 190).line(160, 164, 166, 190).line(88, 192, 192, 192)
+    n = Layer(t, 122, "note 3.4s ease-in-out infinite")
+    n.oval(262, 40, 8, 6, over=0, fill="red", stroke="red").line(270, 39, 270, 8, stroke="red")
+    n.curve([(270, 8), (280, 14), (286, 24)], stroke="red")
+    return (S.out() + bars(t, 130, 44, 148, 10, 21, [50, 84, 62, 98, 44, 76], ("ink", "red", "ink")) + n.out(),
+            BARS_CSS + "@keyframes note{0%{transform:translate(-6px,12px) rotate(-8deg);opacity:0}"
+            "35%{opacity:1}100%{transform:translate(6px,-6px) rotate(10deg);opacity:0}}")
 
 
-def toolbox(t):
-    colw = W / len(TOOLBOX)
-    parts = []
-    for c, (label, items) in enumerate(TOOLBOX):
-        x = c * colw
-        parts.append(f'<text class="a mono" x="{x}" y="16" font-size="11" fill="{t["accent"]}" '
-                     f'{anim("fade", .6, c * .12)}>{escape(label.upper())}</text>')
-        for i, item in enumerate(items):
-            parts.append(f'<text class="a sans" x="{x}" y="{52 + i * 27}" font-size="17" fill="{t["ink"]}" '
-                         f'{anim("rise", .7, .2 + c * .12 + i * .05)}>{escape(item)}</text>')
-    rows = max(len(i) for _, i in TOOLBOX)
-    h = 52 + (rows - 1) * 27 + 14
-    label = "; ".join(f"{l}: {', '.join(i)}" for l, i in TOOLBOX)
-    return svg(W, h, label, ["sans", "mono"], "", "".join(parts))
+def d_ziptap(t):
+    S = Layer(t, 131)
+    S.poly([(20, 74), (260, 74), (232, 186), (48, 186)], close=True, fill="tint")
+    S.curve([(76, 74), (88, 26), (140, 12), (192, 26), (204, 74)])
+    S.rect(82, 98, 116, 62, fill="mark", stroke=None)
+    for x, w in ((92, 6), (103, 3), (112, 8), (125, 3), (134, 5), (146, 3), (154, 8), (168, 4), (178, 6), (188, 3)):
+        S.line(x, 104, x, 154, width=w)
+    b = Layer(t, 132, "scan 2.6s ease-in-out infinite alternate")
+    b.line(72, 102, 208, 102, stroke="red", width=4)
+    return S.out() + b.out(), "@keyframes scan{from{transform:none}to{transform:translateY(54px)}}"
 
 
-def footer(t):
-    body = f"""
-<rect class="a" x="0" y="44" width="300" height="1" fill="{t['faint']}" style="transform-origin:right;animation:draw 1.4s .2s both cubic-bezier(.6,0,.2,1)"/>
-<rect class="a" x="{W - 300}" y="44" width="300" height="1" fill="{t['faint']}" style="transform-origin:left;animation:draw 1.4s .2s both cubic-bezier(.6,0,.2,1)"/>
-<text class="a italic" x="{W / 2}" y="54" font-size="30" fill="{t['ink']}" text-anchor="middle" {anim('fade', 1.2, .5)}>Dum spiro, spero.</text>
-<text class="a mono" x="{W / 2}" y="86" font-size="11" fill="{t['muted']}" text-anchor="middle" {anim('fade', 1.2, .9)}>WHILE I BREATHE, I HOPE</text>"""
-    return svg(W, 100, "Dum spiro, spero. While I breathe, I hope.", ["serif-italic", "mono"], "", body)
+def d_shorts_studio(t):
+    out = []
+    for i in range(4):
+        L = Layer(t, 141 + i, f"queue 8s {-2 * i}s linear infinite", rest=f"translateX({i * 52}px)")
+        L.rect(4, 40, 52, 124, fill=("mark", "tint", "tint", "mark")[i])
+        L.poly([(20, 88), (20, 116), (42, 102)], close=True, fill="red" if i in (0, 3) else None,
+               stroke="red" if i in (0, 3) else "ink")
+        L.line(14, 148, 44, 148, width=2.4)
+        out.append(L.out())
+    S = Layer(t, 149)
+    S.line(4, 184, 284, 184).line(284, 184, 270, 175).line(284, 184, 270, 193)
+    return "".join(out) + S.out(), """@keyframes queue{0%{transform:translateX(-10px);opacity:0}
+14%{opacity:1}82%{opacity:1}100%{transform:translateX(236px);opacity:0}}"""
 
-# ---------------------------------------------------------------- activity
+
+def d_aura(t):
+    S = Layer(t, 151)
+    S.rect(100, 14, 84, 58, fill="mark").rect(6, 126, 84, 58, fill="tint").rect(196, 126, 84, 58, fill="tint")
+    S.line(116, 74, 62, 122).line(170, 74, 224, 122).line(92, 156, 192, 156)
+    S.oval(128, 40, 4, 5, over=0).oval(156, 40, 4, 5, over=0).curve([(128, 54), (142, 60), (156, 54)])
+    S.poly([(20, 170), (38, 156), (52, 162), (76, 140)], stroke="red")
+    for y in (142, 154, 166):
+        S.line(212, y, 246, y, width=2.4)
+    S.poly([(252, 156), (258, 164), (270, 146)], stroke="red")
+    p = Layer(t, 152, "packet 5s ease-in-out infinite", rest="translate(62px,122px)")
+    p.oval(0, 0, 7, 7, over=0, fill="red", stroke="red")
+    return S.out() + p.out(), """@keyframes packet{0%,5%{transform:translate(116px,76px)}
+30%,36%{transform:translate(62px,122px)}37%{transform:translate(94px,156px)}62%,66%{transform:translate(192px,156px)}
+67%{transform:translate(224px,122px)}95%,100%{transform:translate(170px,76px)}}"""
+
+
+PROJECTS = [
+    ("elsewhere", "Elsewhere", d_elsewhere,
+     "A browser workspace for Windows with an Android companion. Still experimental."),
+    ("cloud-printing", "Cloud Printing", d_cloud_printing,
+     "Scan a QR, send a PDF or photo from your phone, then download it or print it on a PC."),
+    ("aura-releases", "AURA Wallpapers", d_aura_releases,
+     "A Windows visualizer that moves with your music. Synced lyrics when they’re available."),
+    ("ziptap", "ZipTap", d_ziptap,
+     "Scan-and-pay shopping, as a prototype. No real payments go through it."),
+    ("shorts-studio", "Shorts Studio", d_shorts_studio,
+     "Queues short videos, catches duplicates, schedules YouTube jobs. Experimental."),
+    ("aura", "Aura Platform", d_aura,
+     "Backend experiments: an AI assistant, credit scoring and GST reconciliation."),
+]
+
+
+def project(t, i, name, draw, desc):
+    H = 236
+    art, css = draw(t)
+    flip = i % 2 == 1
+    ax, tx = (536, 14) if flip else (14, 356)
+    lines = wrap(desc, 29, 462)
+    tw = text_width(name, 54)
+    u = Layer(t, 200 + i)
+    u.curve([(tx + 2, 84), (tx + tw * .35, 80), (tx + tw * .7, 86), (tx + tw + 6, 80)], stroke="mark", width=6)
+    body = (f'<g transform="translate({ax} 12)">{art}</g>' + u.out() + text(tx, 70, 54, name, t["ink"])
+            + "".join(text(tx, 128 + k * 38, 29, l, t["soft"]) for k, l in enumerate(lines)))
+    return svg(W, H, f"{name}: {desc}", body, css)
+
+# ---------------------------------------------------------------- numbers
 
 
 def graphql(query, variables, token):
@@ -276,72 +457,36 @@ def compute(days, today):
             "first": min(active) if active else None}
 
 
-def levels(counts):
-    """Map counts to 0-4 like GitHub's calendar (quartiles of non-zero days)."""
-    nz = sorted(c for c in counts if c > 0)
-    if not nz:
-        return [0] * len(counts)
-    q = [nz[int(len(nz) * f) - 1 if int(len(nz) * f) else 0] for f in (.25, .5, .75)]
-    return [0 if c == 0 else 1 + sum(c > x for x in q) for c in counts]
-
-
-def activity(t, days, today, leetcode):
-    stats = compute(days, today)
-    week_start = today - dt.timedelta(days=(today.weekday() + 1) % 7)  # Sunday
-    start = week_start - dt.timedelta(weeks=52)
-    cells = [(start + dt.timedelta(days=i)) for i in range((today - start).days + 1)]
-    lv = levels([days.get(d, 0) for d in cells])
-    pitch, size, top = W / 53, 12, 46
-    opac = {1: .3, 2: .5, 3: .75, 4: 1}
-    rects, months = [], []
-    last_month = None
-    for i, d in enumerate(cells):
-        col, row = divmod(i, 7)
-        x, y = col * pitch, top + row * pitch
-        fill = t["empty"] if lv[i] == 0 else t["accent"]
-        op = "" if lv[i] == 0 else f' fill-opacity="{opac[lv[i]]}"'
-        delay = .25 + (col + row) * .018
-        rects.append(f'<rect class="a" x="{x:.1f}" y="{y:.1f}" width="{size}" height="{size}" rx="2.5" '
-                     f'fill="{fill}"{op} style="animation:pop .5s {delay:.2f}s both cubic-bezier(.2,.7,.2,1)"/>')
-        if row == 0 and d.month != last_month and col < 51:
-            last_month = d.month
-            if col == 0 and (d + dt.timedelta(days=21)).month != d.month:
-                continue  # partial first month: label would collide with the next
-            months.append(f'<text class="mono" x="{x:.1f}" y="{top - 10}" font-size="10" '
-                          f'fill="{t["muted"]}">{d.strftime("%b").upper()}</text>')
-    grid_bottom = top + 7 * pitch
-    since = stats["first"].year if stats["first"] else today.year
-    cols = [
-        (f"{stats['total']:,}", f"CONTRIBUTIONS SINCE {since}"),
-        (str(stats["current"]), "DAY CURRENT STREAK"),
-        (str(stats["longest"]), "DAY LONGEST STREAK"),
-    ]
+def numbers(t, stats, leetcode):
+    since = stats["first"].year if stats["first"] else dt.date.today().year
+    items = [(f"{stats['total']:,}", "contributions", f"since {since}"),
+             (str(stats["current"]), "day streak", f"(best: {stats['longest']})")]
     if leetcode is not None:
-        cols.append((f"{leetcode:,}", "LEETCODE PROBLEMS SOLVED"))
-    colw = W / len(cols)
-    sy = grid_bottom + 66
-    nums = []
-    for i, (n, label) in enumerate(cols):
-        x = i * colw
-        delay = 1.4 + i * .12
-        nums.append(f'<text class="a serif" x="{x}" y="{sy}" font-size="46" fill="{t["ink"]}" '
-                    f'{anim("rise", .9, delay)}>{n}</text>'
-                    f'<text class="a mono" x="{x + 1}" y="{sy + 26}" font-size="10.5" fill="{t["muted"]}" '
-                    f'{anim("fade", .9, delay + .15)}>{label}</text>')
-    head = (f'<text class="mono" x="0" y="14" font-size="11" fill="{t["accent"]}">LAST 12 MONTHS</text>'
-            f'<text class="mono" x="{W}" y="14" font-size="11" fill="{t["muted"]}" text-anchor="end">'
-            f'UPDATED {today.strftime("%-d %b %Y").upper()}</text>')
-    h = sy + 40
-    label = (f"{stats['total']:,} contributions since {since}; current streak {stats['current']} days; "
-             f"longest streak {stats['longest']} days"
-             + (f"; {leetcode:,} LeetCode problems solved" if leetcode is not None else ""))
-    return svg(W, int(h), label, ["serif", "mono"], "", head + "".join(months) + "".join(rects) + "".join(nums))
+        items.append((f"{leetcode:,}", "LeetCode", "problems solved"))
+    col, body = W / len(items), ""
+    for i, (n, a, b) in enumerate(items):
+        cx = col * (i + .5)
+        w = text_width(n, 76)
+        ring = Layer(t, 300 + i)
+        ring.oval(cx, 66, w / 2 + 34, 50, stroke="red", width=3.4)
+        mid = 'text-anchor="middle"'
+        body += (ring.out() + text(cx, 92, 76, n, t["ink"], mid)
+                 + text(cx, 158, 30, a, t["ink"], mid) + text(cx, 192, 26, b, t["soft"], mid))
+    label = "; ".join(" ".join(i) for i in items)
+    return svg(W, 210, label, body)
 
 
-def sample_days(today):
-    rng = random.Random(7)
-    return {today - dt.timedelta(days=i): (0 if rng.random() < .45 else rng.randint(1, 14))
-            for i in range(800)}
+def footer(t):
+    s = "Dum spiro, spero."
+    w = text_width(s, 48)
+    u = Layer(t, 400)
+    x = (W - w) / 2
+    u.curve([(x, 74), (x + w * .5, 68), (x + w, 73), (x + w * .6, 80), (x + w * .2, 82), (x + w * .75, 88)],
+            stroke="mark", width=4)
+    mid = 'text-anchor="middle"'
+    return svg(W, 140, "Dum spiro, spero. While I breathe, I hope.",
+               u.out() + text(W / 2, 58, 48, s, t["ink"], mid)
+               + text(W / 2, 124, 27, "while I breathe, I hope", t["soft"], mid))
 
 # ---------------------------------------------------------------- main
 
@@ -357,23 +502,19 @@ def main(argv):
     today = dt.datetime.now(IST).date()
     sample = "--sample" in argv
     if sample:
-        days, leetcode = sample_days(today), 214
+        stats, leetcode = {"total": 1234, "current": 5, "longest": 9, "first": dt.date(2022, 5, 2)}, 100
     else:
         token = os.environ.get("GITHUB_TOKEN")
         if not token:
             print("GITHUB_TOKEN is not set (use --sample for an offline preview)", file=sys.stderr)
             return 1
-        days, leetcode = fetch_days(token, today), fetch_leetcode()
+        stats, leetcode = compute(fetch_days(token, today), today), fetch_leetcode()
     for mode, t in THEMES.items():
-        write(ASSETS / f"header-{mode}.svg", header(t))
-        write(ASSETS / f"toolbox-{mode}.svg", toolbox(t))
+        write(ASSETS / f"hero-{mode}.svg", hero(t))
         write(ASSETS / f"footer-{mode}.svg", footer(t))
-        for i, (slug, name, tag, desc) in enumerate(PROJECTS, 1):
-            write(ASSETS / "cards" / f"{slug}-{mode}.svg", card(t, i, name, tag, desc))
-        if not sample:
-            write(ASSETS / f"activity-{mode}.svg", activity(t, days, today, leetcode))
-        else:
-            write(Path("/tmp") / f"activity-{mode}.svg", activity(t, days, today, leetcode))
+        for i, (slug, name, draw, desc) in enumerate(PROJECTS):
+            write(ASSETS / "projects" / f"{slug}-{mode}.svg", project(t, i, name, draw, desc))
+        write((Path("/tmp") if sample else ASSETS) / f"numbers-{mode}.svg", numbers(t, stats, leetcode))
     return 0
 
 
