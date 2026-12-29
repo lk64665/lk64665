@@ -1,6 +1,6 @@
 """Offline checks for the profile README and project guide.
 
-Checks inline Markdown links/images and HTML href/src targets. This is
+Checks inline Markdown links/images and HTML href/src/srcset targets. This is
 intentionally not a full Markdown parser or a remote URL availability check.
 """
 import re
@@ -21,6 +21,9 @@ class HTMLTargets(HTMLParser):
         for name, value in attrs:
             if name in {"href", "src"} and value is not None:
                 self.targets.append(value)
+            elif name == "srcset" and value:
+                # "a.svg 1x, b.svg 2x" -> each URL
+                self.targets.extend(part.split()[0] for part in value.split(",") if part.strip())
 
 
 def extract_targets(markdown):

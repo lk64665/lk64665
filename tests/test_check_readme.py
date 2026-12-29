@@ -28,6 +28,15 @@ class ProfileChecks(unittest.TestCase):
             ["https://example.org", "logo.png"],
         )
 
+    def test_picture_srcset_targets(self):
+        self.assertEqual(
+            extract_targets('<source srcset="dark.svg, dark@2x.svg 2x"><img src="light.svg">'),
+            ["dark.svg", "dark@2x.svg", "light.svg"],
+        )
+
+    def test_missing_srcset_file(self):
+        self.assertEqual(self.check('<source srcset="gone.svg">'), ["Missing local target: gone.svg"])
+
     def test_valid_relative_paths_and_encoded_names(self):
         (self.root / "README.md").touch()
         (self.doc.parent / "a b.png").touch()

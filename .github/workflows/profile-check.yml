@@ -30,6 +30,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - run: pip install fonttools brotli
       - name: Check profile documents
         run: python scripts/check_readme.py
       - name: Run unit tests

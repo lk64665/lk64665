@@ -1,12 +1,17 @@
-name: Streak card
+name: Profile assets
 on:
   schedule:
     - cron: '41 */6 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build_profile.py'
+      - 'assets/fonts/**'
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: streak-card
+  group: profile-assets
   cancel-in-progress: false
 jobs:
   build:
@@ -14,16 +19,20 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - name: Build streak card
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install fonttools brotli
+      - name: Build SVGs
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 scripts/streak_card.py
+        run: python scripts/build_profile.py
       - name: Commit if changed
         run: |
-          git add assets/streak.svg
+          git add assets
           git diff --cached --quiet && { echo 'No change.'; exit 0; }
           git config user.name 'github-actions[bot]'
           git config user.email '41898299+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'chore: update streak card'
+          git commit -m 'chore: refresh profile assets'
           git pull --rebase origin main
           git push origin HEAD:main

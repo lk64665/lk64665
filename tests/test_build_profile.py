@@ -1,0 +1,54 @@
+import datetime as dt
+import unittest
+
+from scripts.build_profile import (THEMES, activity, card, compute, header, levels, text_width,
+                                   wrap)
+
+D = dt.date(2026, 12, 30)
+
+
+def days(counts):
+    """counts[-1] is D."""
+    start = D - dt.timedelta(days=len(counts) - 1)
+    return {start + dt.timedelta(days=i): c for i, c in enumerate(counts)}
+
+
+class Streaks(unittest.TestCase):
+    def test_total_and_longest(self):
+        s = compute(days([1, 2, 3, 0, 1, 1]), D)
+        self.assertEqual((s["total"], s["longest"]), (8, 3))
+
+    def test_zero_today_keeps_current_streak(self):
+        self.assertEqual(compute(days([0, 2, 1, 0]), D)["current"], 2)
+
+    def test_two_zero_days_break_streak(self):
+        self.assertEqual(compute(days([3, 0, 0]), D)["current"], 0)
+
+    def test_first_active_day(self):
+        self.assertEqual(compute(days([0, 0, 5]), D)["first"], D)
+
+    def test_levels(self):
+        self.assertEqual(levels([0, 0]), [0, 0])
+        lv = levels([0, 1, 2, 3, 4, 50])
+        self.assertEqual(lv[0], 0)
+        self.assertEqual(lv[-1], 4)
+
+
+class Rendering(unittest.TestCase):
+    def test_wrap_respects_width(self):
+        for line in wrap("a fairly long sentence that should wrap onto more lines", "sans", 15, 150):
+            self.assertLessEqual(text_width(line, "sans", 15), 150)
+
+    def test_svgs_are_labelled(self):
+        t = THEMES["dark"]
+        self.assertIn("<title>", header(t))
+        self.assertIn("Elsewhere", card(t, 1, "Elsewhere", "Windows", "A thing."))
+
+    def test_activity_with_and_without_leetcode(self):
+        t = THEMES["light"]
+        self.assertIn("LEETCODE", activity(t, days([1] * 400), D, 10))
+        self.assertNotIn("LEETCODE", activity(t, days([1] * 400), D, None))
+
+
+if __name__ == "__main__":
+    unittest.main()
