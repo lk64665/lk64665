@@ -393,6 +393,44 @@ def project(t, i, name, draw, desc):
             + "".join(text(tx, 128 + k * 38, 29, l, t["soft"]) for k, l in enumerate(lines)))
     return svg(W, H, f"{name}: {desc}", body, css)
 
+# ---------------------------------------------------------------- contact buttons (each 270 wide)
+
+
+def i_linkedin(t):
+    S = Layer(t, 501)  # two people, connected
+    S.oval(18, 22, 9, 9, fill="mark").curve([(2, 56), (6, 38), (18, 34), (30, 38), (34, 56)])
+    S.oval(62, 22, 9, 9, fill="mark").curve([(46, 56), (50, 38), (62, 34), (74, 38), (78, 56)])
+    d = Layer(t, 502, "chat 1.8s ease-in-out infinite alternate")
+    d.oval(32, 22, 2.5, 2.5, over=0, stroke="red")
+    return S.out() + d.out(), "@keyframes chat{to{transform:translateX(16px)}}"
+
+
+def i_email(t):
+    S = Layer(t, 511, "nudge 2.4s ease-in-out infinite", "40px 34px")
+    S.rect(4, 10, 72, 48, fill="mark").poly([(4, 10), (40, 38), (76, 10)])
+    return S.out(), ("@keyframes nudge{0%,60%,100%{transform:none}70%{transform:rotate(-6deg)}"
+                     "80%{transform:rotate(5deg)}90%{transform:rotate(-3deg)}}")
+
+
+def i_leetcode(t):
+    S = Layer(t, 521)  # code brackets around a tick
+    S.poly([(20, 14), (3, 34), (20, 54)]).poly([(60, 14), (77, 34), (60, 54)])
+    k = Layer(t, 522, "tick 2.6s ease-in-out infinite", "40px 36px")
+    k.poly([(28, 36), (37, 46), (54, 22)], stroke="red", width=4.5)
+    return S.out() + k.out(), "@keyframes tick{0%,100%{transform:scale(.8)}40%{transform:scale(1.12)}}"
+
+
+CONTACTS = [("linkedin", "LinkedIn", i_linkedin), ("email", "Email me", i_email),
+            ("leetcode", "LeetCode", i_leetcode)]
+
+
+def contact(t, i, name, draw):
+    icon, css = draw(t)
+    box = Layer(t, 530 + i)
+    box.rect(8, 8, 252, 88, fill="tint")
+    return svg(270, 108, name, box.out() + f'<g transform="translate(26 18)">{icon}</g>'
+               + text(117, 62, 30, name, t["ink"]), css)
+
 # ---------------------------------------------------------------- numbers
 
 
@@ -512,6 +550,8 @@ def main(argv):
     for mode, t in THEMES.items():
         write(ASSETS / f"hero-{mode}.svg", hero(t))
         write(ASSETS / f"footer-{mode}.svg", footer(t))
+        for i, (slug, name, draw) in enumerate(CONTACTS):
+            write(ASSETS / "contact" / f"{slug}-{mode}.svg", contact(t, i, name, draw))
         for i, (slug, name, draw, desc) in enumerate(PROJECTS):
             write(ASSETS / "projects" / f"{slug}-{mode}.svg", project(t, i, name, draw, desc))
         write((Path("/tmp") if sample else ASSETS) / f"numbers-{mode}.svg", numbers(t, stats, leetcode))

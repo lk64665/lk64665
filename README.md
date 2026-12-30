@@ -1,6 +1,10 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg"><img alt="Hi, I’m Lakshay. CSE student in India, graduating in 2028. I like making devices talk to each other. Sketch of a desk where a phone sends a paper plane over a music visualizer to a printer." src="assets/hero-light.svg" width="100%"></picture>
 
-Say hello: [LinkedIn](https://www.linkedin.com/in/lakshaybansal087) · [Email](mailto:contactlakshaybansal@gmail.com) · [LeetCode](https://leetcode.com/u/Lakshay_bansal087/)
+<p align="center">
+<a href="https://www.linkedin.com/in/lakshaybansal087"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/contact/linkedin-dark.svg"><img alt="LinkedIn" src="assets/contact/linkedin-light.svg" width="32%"></picture></a>
+<a href="mailto:contactlakshaybansal@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/contact/email-dark.svg"><img alt="Email me" src="assets/contact/email-light.svg" width="32%"></picture></a>
+<a href="https://leetcode.com/u/Lakshay_bansal087/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/contact/leetcode-dark.svg"><img alt="LeetCode" src="assets/contact/leetcode-light.svg" width="32%"></picture></a>
+</p>
 
 ### Things I’ve made
 

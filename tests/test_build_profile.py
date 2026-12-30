@@ -2,7 +2,8 @@ import datetime as dt
 import unittest
 import xml.dom.minidom
 
-from scripts.build_profile import (PROJECTS, THEMES, compute, footer, hero, numbers, project,
+from scripts.build_profile import (CONTACTS, PROJECTS, THEMES, compute, contact, footer,
+                                   hero, numbers, project,
                                    text_width, wrap)
 
 D = dt.date(2026, 12, 30)
@@ -39,6 +40,7 @@ class Drawing(unittest.TestCase):
         for t in THEMES.values():
             makers = [lambda: hero(t), lambda: footer(t), lambda: numbers(t, stats, 10)]
             makers += [lambda i=i, p=p: project(t, i, *p[1:]) for i, p in enumerate(PROJECTS)]
+            makers += [lambda i=i, c=c: contact(t, i, *c[1:]) for i, c in enumerate(CONTACTS)]
             for make in makers:
                 xml.dom.minidom.parseString(make())
                 self.assertEqual(make(), make())
