@@ -10,7 +10,7 @@
 
 <a href="https://github.com/lk64665/elsewhere"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/projects/elsewhere-dark.svg"><img alt="Elsewhere: A browser workspace for Windows with an Android companion. Still experimental." src="assets/projects/elsewhere-light.svg" width="100%"></picture></a>
 
-<a href="https://github.com/lk64665/cloud-printing"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/projects/cloud-printing-dark.svg"><img alt="Cloud Printing: Scan a QR, send a PDF or photo from your phone, then download it or print it on a PC." src="assets/projects/cloud-printing-light.svg" width="100%"></picture></a>
+<a href="https://github.com/lk64665/cloud-printing"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/projects/cloud-printing-dark.svg"><img alt="Cloud Printing: Send a PDF or photo from your phone to a PC and print it. Based on Bernhard Mayr’s printer.party." src="assets/projects/cloud-printing-light.svg" width="100%"></picture></a>
 
 <a href="https://github.com/lk64665/aura-releases"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/projects/aura-releases-dark.svg"><img alt="AURA Wallpapers: A Windows visualizer that moves with your music. Synced lyrics when they’re available." src="assets/projects/aura-releases-light.svg" width="100%"></picture></a>
 
@@ -20,7 +20,7 @@
 
 <a href="https://github.com/lk64665/aura"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/projects/aura-dark.svg"><img alt="Aura Platform: Backend experiments: an AI assistant, credit scoring and GST reconciliation." src="assets/projects/aura-light.svg" width="100%"></picture></a>
 
-Try one: [Cloud Printing in your browser](https://cloud-printing-nine.vercel.app/) · [AURA for Windows](https://github.com/lk64665/aura-releases/releases/latest) · [what works and what doesn’t yet](docs/projects.md)
+Try one: [Cloud Printing in your browser](https://cloud-printing-lb.vercel.app/) · [AURA for Windows](https://github.com/lk64665/aura-releases/releases/latest) · [what works and what doesn’t yet](docs/projects.md)
 
 ### What I use
 

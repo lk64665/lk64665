@@ -258,8 +258,8 @@ def hero(t):
             + bars(t, 40, 358, 474, 10, 20, [62, 96, 74, 112, 58, 88], ("ink", "ink", "red"))
             + sheet_out.out() + plane.out() + notes.out()
             + text(610, 326, 27, "I built this", t["red"])
-            + text(610, 356, 27, "...and that printer", t["red"])
-            + text(610, 386, 27, "thing down there", t["red"]) + "</g>")
+            + text(610, 356, 27, "and I work on that", t["red"])
+            + text(610, 386, 27, "printer app too", t["red"]) + "</g>")
     css = BARS_CSS + """
 @keyframes swipe{from{stroke-dashoffset:700}to{stroke-dashoffset:0}}
 @keyframes steam{0%{transform:translateY(8px);opacity:0}40%{opacity:1}100%{transform:translateY(-14px);opacity:0}}
@@ -368,7 +368,7 @@ PROJECTS = [
     ("elsewhere", "Elsewhere", d_elsewhere,
      "A browser workspace for Windows with an Android companion. Still experimental."),
     ("cloud-printing", "Cloud Printing", d_cloud_printing,
-     "Scan a QR, send a PDF or photo from your phone, then download it or print it on a PC."),
+     "Send a PDF or photo from your phone to a PC and print it. Based on Bernhard Mayr’s printer.party."),
     ("aura-releases", "AURA Wallpapers", d_aura_releases,
      "A Windows visualizer that moves with your music. Synced lyrics when they’re available."),
     ("ziptap", "ZipTap", d_ziptap,
